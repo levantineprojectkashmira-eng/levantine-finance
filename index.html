@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Levantine Finance &amp; Petty Cash Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f3d36" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <!-- Fonts (with clean system fallback when offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              50: '#eef7f5',
+              100: '#d5ece7',
+              600: '#165a4f',
+              700: '#124a41',
+              800: '#0f3d36',
+              900: '#092823',
+              950: '#051a17'
+            },
+            gold: {
+              400: '#deb362',
+              500: '#c99438',
+              600: '#ad7a24'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="./css/styles.css" />
+
+  <!-- Client-Side Libraries (100% CDN, Zero Node.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/dexie@3.2.4/dist/dexie.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head>
+<body class="antialiased selection:bg-gold-500/20 selection:text-forest-900 pb-16 lg:pb-0">
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Backdrop -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden" onclick="LevantineApp.toggleSidebar(false)"></div>
+
+    <!-- Sidebar -->
+    <aside id="appSidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-forest-900 text-slate-200 flex flex-col shrink-0 transition-transform duration-200 -translate-x-full lg:translate-x-0 shadow-xl">
+      <!-- Brand Header -->
+      <div class="px-5 py-5 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center text-forest-950 font-extrabold text-lg shadow-inner">
+            LF
+          </div>
+          <div>
+            <div class="text-white font-bold text-sm leading-tight tracking-tight">Levantine Finance</div>
+            <div class="text-[11px] text-gold-400/90 font-medium tracking-wide uppercase">AED Ledger &amp; Sync</div>
+          </div>
+        </div>
+        <button class="lg:hidden text-slate-400 hover:text-white p-1" onclick="LevantineApp.toggleSidebar(false)" aria-label="Close Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="flex-1 py-4 px-2.5 space-y-1 overflow-y-auto">
+        <button data-view="dashboard" onclick="LevantineApp.navigate('dashboard')" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button data-view="soa" onclick="LevantineApp.navigate('soa')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+          <span>Suppliers &amp; SOA</span>
+        </button>
+
+        <button data-view="pettycash" onclick="LevantineApp.navigate('pettycash')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span>Kitchen Petty Cash</span>
+        </button>
+
+        <button data-view="reports" onclick="LevantineApp.navigate('reports')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Reports &amp; WhatsApp</span>
+        </button>
+
+        <button data-view="ocr" onclick="LevantineApp.navigate('ocr')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>OCR Receipt Scanner</span>
+        </button>
+
+        <button data-view="sync" onclick="LevantineApp.navigate('sync')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          <span>Phone &amp; Live Sync</span>
+        </button>
+
+        <button data-view="backup" onclick="LevantineApp.navigate('backup')" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white transition">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span>Import, Export &amp; Backup</span>
+        </button>
+      </nav>
+
+      <!-- Footer Status -->
+      <div class="p-4 border-t border-white/10 text-xs space-y-2.5">
+        <div class="flex items-center justify-between text-slate-300">
+          <span>Storage</span>
+          <span class="font-mono-num text-emerald-300 font-medium">IndexedDB Local</span>
+        </div>
+        <div class="flex items-center justify-between text-slate-300">
+          <span>Network</span>
+          <span id="networkStatusBadge" class="inline-flex items-center gap-1.5 font-medium text-emerald-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online
+          </span>
+        </div>
+        <div class="pt-1 text-[10px] text-slate-400 leading-relaxed">
+          THE LEVANTINE PROJECT FOR FOOD &amp; BEVERAGES TRADING CO. LLC S.O.C
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200/80 px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <button class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 shrink-0" onclick="LevantineApp.toggleSidebar(true)" aria-label="Open Menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="min-w-0">
+            <h1 id="pageTitle" class="text-base sm:text-xl font-bold text-slate-900 tracking-tight truncate">Financial Overview</h1>
+            <p id="pageSubtitle" class="text-xs text-slate-500 hidden sm:block truncate">Real-time Supplier Payables &amp; Kitchen Petty Cash Control (AED)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <span id="syncStatusPill" onclick="LevantineApp.navigate('sync')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 cursor-pointer hover:bg-slate-200 transition" title="Configure Laptop & Phone Real-Time Sync">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span><span>Sync: Local</span>
+          </span>
+
+          <span id="lastBackupPill" class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 cursor-pointer hover:bg-slate-200 transition" onclick="LevantineApp.navigate('backup')" title="Click to manage backups">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span id="lastBackupText">Backup: Not yet</span>
+          </span>
+
+          <button onclick="LevantineSOA.openQuickPayModal()" class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-sm transition">
+            <span>⚡ Quick Pay</span>
+          </button>
+
+          <button onclick="LevantineApp.navigate('ocr')" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-forest-800 hover:bg-forest-700 text-white text-xs font-semibold shadow-sm transition">
+            <span>+ Scan Invoice</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 7-Day Backup Reminder Banner -->
+      <div id="backupReminderBanner" class="hidden bg-amber-50 border-b border-amber-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <span id="backupBannerMsg">All data lives locally in your browser. Download a JSON backup regularly to stay safe.</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="LevantineExcel.exportJsonBackup()" class="px-3 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition">Download JSON Backup</button>
+          <button onclick="document.getElementById('backupReminderBanner').classList.add('hidden')" class="px-2 py-1 text-amber-700 hover:text-amber-900 text-xs font-medium">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- Dynamic View Container -->
+      <main id="mainContent" class="flex-1 p-3.5 sm:p-6 max-w-[1480px] w-full mx-auto space-y-6">
+        <!-- Rendered dynamically by active view module -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Quick Navigation Bar -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-5 text-[10px] font-semibold text-slate-600 shadow-lg">
+    <button onclick="LevantineApp.navigate('dashboard')" class="py-2 flex flex-col items-center gap-0.5 hover:text-forest-800">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3"/></svg>
+      <span>Home</span>
+    </button>
+    <button onclick="LevantineApp.navigate('soa')" class="py-2 flex flex-col items-center gap-0.5 hover:text-forest-800">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
+      <span>Suppliers</span>
+    </button>
+    <button onclick="LevantineApp.navigate('pettycash')" class="py-2 flex flex-col items-center gap-0.5 hover:text-forest-800">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+      <span>Petty Cash</span>
+    </button>
+    <button onclick="LevantineApp.navigate('reports')" class="py-2 flex flex-col items-center gap-0.5 hover:text-forest-800">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      <span>Reports</span>
+    </button>
+    <button onclick="LevantineApp.navigate('ocr')" class="py-2 flex flex-col items-center gap-0.5 text-forest-800 font-bold">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
+      <span>Scan OCR</span>
+    </button>
+  </nav>
+
+  <!-- Reusable App Modal -->
+  <div id="appModalOverlay" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div id="appModalCard" class="modal-pop bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <h2 id="appModalTitle" class="text-base sm:text-lg font-bold text-slate-900">Modal</h2>
+        <button onclick="LevantineUtils.closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="appModalBody" class="p-5 overflow-y-auto flex-1"></div>
+      <div id="appModalFooter" class="px-5 py-3.5 border-t border-slate-200 bg-slate-50/70 flex items-center justify-end gap-2.5 hidden"></div>
+    </div>
+  </div>
+
+  <!-- Receipt Lightbox Modal -->
+  <div id="receiptLightbox" class="fixed inset-0 z-[60] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) LevantineApp.closeReceiptLightbox()">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="lightboxTitle" class="font-bold text-slate-900 text-sm">Archived Receipt</h3>
+          <p id="lightboxMeta" class="text-xs text-slate-500"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="lightboxDownload" href="#" download class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Download</a>
+          <button onclick="LevantineApp.closeReceiptLightbox()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto bg-slate-900 flex items-center justify-center p-4">
+        <img id="lightboxImg" src="" alt="Receipt Preview" class="max-w-full max-h-[75vh] object-contain rounded shadow-lg" />
+      </div>
+      <details class="border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs">
+        <summary class="cursor-pointer font-semibold text-slate-700">Raw OCR Extracted Text</summary>
+        <pre id="lightboxOcrText" class="mt-2 max-h-36 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-slate-600 bg-white p-2.5 rounded border border-slate-200"></pre>
+      </details>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-16 lg:bottom-4 right-4 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Dedicated Print Area (Visible only during @media print) -->
+  <div id="printArea" class="hidden print:block"></div>
+
+  <!-- Application Modules -->
+  <script src="./js/utils.js"></script>
+  <script src="./js/seed_production.js"></script>
+  <script src="./js/db.js"></script>
+  <script src="./js/sync.js"></script>
+  <script src="./js/ocr.js"></script>
+  <script src="./js/soa.js"></script>
+  <script src="./js/pettycash.js"></script>
+  <script src="./js/reports.js"></script>
+  <script src="./js/excel.js"></script>
+  <script src="./js/dashboard.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

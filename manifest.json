@@ -1,0 +1,16 @@
+{
+  "name": "Levantine Finance & Petty Cash Tracker",
+  "short_name": "Levantine Finance",
+  "description": "Offline-First Supplier SOA & Kitchen Petty Cash Tracker with OCR for UAE AED operations.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#0f3d36",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230f3d36'/%3E%3Cpath d='M32 42h64v10H32zm0 20h46v10H32zm0 20h64v10H32z' fill='%23d4a24c'/%3E%3Ccircle cx='92' cy='67' r='9' fill='%23ffffff'/%3E%3C/svg%3E",
+      "sizes": "128x128",
+      "type": "image/svg+xml"
+    }
+  ]
+}
